@@ -7,9 +7,9 @@ import (
 
 func TestTransaction_Validate(t *testing.T) {
 	tests := []struct {
-		name    string      // Имя теста (для понимания что проверяем)
-		tx      Transaction // Входные данные
-		wantErr error       // Ожидаемая ошибка (nil если валидно)
+		name    string
+		tx      Transaction
+		wantErr error
 	}{
 		{
 			name: "valid deposit transaction",
@@ -62,14 +62,14 @@ func TestTransaction_Validate(t *testing.T) {
 				Type:      TypeDeposit,
 				AccountTo: "ACC001",
 				Amount:    100,
-				Currency:  "GBP", // Не поддерживается
+				Currency:  "GBP",
 			},
 			wantErr: ErrInvalidCurrency,
 		},
 		{
 			name: "invalid type",
 			tx: Transaction{
-				Type:      "refund", // Не поддерживается
+				Type:      "refund",
 				AccountTo: "ACC001",
 				Amount:    100,
 				Currency:  CurrencyUSD,
@@ -103,17 +103,13 @@ func TestTransaction_Validate(t *testing.T) {
 				Amount:    100,
 				Currency:  CurrencyRUB,
 			},
-			wantErr: nil, // Для withdrawal AccountFrom не обязателен
+			wantErr: nil,
 		},
 	}
 
-	// Запускаем каждый тест
 	for _, tt := range tests {
-		// t.Run создаёт подтест с именем tt.name
 		t.Run(tt.name, func(t *testing.T) {
 			err := tt.tx.Validate()
-
-			// Проверяем результат
 			if err != tt.wantErr {
 				t.Errorf("Validate() error = %v, wantErr = %v", err, tt.wantErr)
 			}

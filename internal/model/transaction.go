@@ -5,17 +5,17 @@ import "time"
 type TransactionType string
 
 const (
-	TypeDeposit    TransactionType = "deposit"    // Пополнение
-	TypeWithdrawal TransactionType = "withdrawal" // Списание
-	TypeTransfer   TransactionType = "transfer"   // Перевод
+	TypeDeposit    TransactionType = "deposit"
+	TypeWithdrawal TransactionType = "withdrawal"
+	TypeTransfer   TransactionType = "transfer"
 )
 
 type TransactionStatus string
 
 const (
-	StatusPending   TransactionStatus = "pending"   // В обработке
-	StatusCompleted TransactionStatus = "completed" // Завершена
-	StatusFailed    TransactionStatus = "failed"    // Ошибка
+	StatusPending   TransactionStatus = "pending"
+	StatusCompleted TransactionStatus = "completed"
+	StatusFailed    TransactionStatus = "failed"
 )
 
 type Currency string
@@ -27,15 +27,15 @@ const (
 )
 
 type Transaction struct {
-	ID          string            `json:"id"`                     // Уникальный идентификатор
-	Type        TransactionType   `json:"type"`                   // Тип: deposit, withdrawal, transfer
-	AccountFrom string            `json:"account_from,omitempty"` // Счёт отправителя (опционально)
-	AccountTo   string            `json:"account_to"`             // Счёт получателя (обязательно)
-	Amount      float64           `json:"amount"`                 // Сумма транзакции
-	Currency    Currency          `json:"currency"`               // Валюта: USD, EUR, RUB
-	Description string            `json:"description,omitempty"`  // Описание (опционально)
-	Status      TransactionStatus `json:"status"`                 // Статус транзакции
-	CreatedAt   time.Time         `json:"created_at"`             // Время создания
+	ID          string            `json:"id"`
+	Type        TransactionType   `json:"type"`
+	AccountFrom string            `json:"account_from,omitempty"`
+	AccountTo   string            `json:"account_to"`
+	Amount      float64           `json:"amount"`
+	Currency    Currency          `json:"currency"`
+	Description string            `json:"description,omitempty"`
+	Status      TransactionStatus `json:"status"`
+	CreatedAt   time.Time         `json:"created_at"`
 }
 
 func (t *Transaction) Validate() error {
@@ -43,22 +43,18 @@ func (t *Transaction) Validate() error {
 		return ErrInvalidAmount
 	}
 
-	// Проверяем валюту
 	if !isValidCurrency(t.Currency) {
 		return ErrInvalidCurrency
 	}
 
-	// Проверяем тип транзакции
 	if !isValidType(t.Type) {
 		return ErrInvalidType
 	}
 
-	// AccountTo обязателен для всех типов
 	if t.AccountTo == "" {
 		return ErrMissingAccountTo
 	}
 
-	// Для transfer обязателен AccountFrom
 	if t.Type == TypeTransfer && t.AccountFrom == "" {
 		return ErrMissingAccountFrom
 	}
