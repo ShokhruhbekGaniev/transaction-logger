@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Transaction Logger</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: #f5f5f5;
+            color: #333;
+            line-height: 1.6;
+        }
+
+        header {
+            background: #1a1a2e;
+            color: #fff;
+            padding: 1rem 2rem;
+        }
+
+        header h1 { font-size: 1.4rem; }
+
+        main {
+            max-width: 960px;
+            margin: 2rem auto;
+            padding: 0 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+        }
+
+        .card {
+            background: #fff;
+            border-radius: 8px;
+            padding: 1.5rem;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        .card h2 {
+            font-size: 1.1rem;
+            margin-bottom: 1rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 2px solid #e0e0e0;
+        }
+
+        .form-row {
+            display: flex;
+            gap: 0.75rem;
+            margin-bottom: 0.75rem;
+            flex-wrap: wrap;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+            min-width: 140px;
+        }
+
+        .form-group label {
+            font-size: 0.8rem;
+            font-weight: 600;
+            margin-bottom: 0.25rem;
+            color: #555;
+        }
+
+        input, select {
+            padding: 0.5rem;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 0.9rem;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: #4a90d9;
+        }
+
+        button {
+            padding: 0.5rem 1.25rem;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: 600;
+        }
+
+        .btn-primary {
+            background: #4a90d9;
+            color: #fff;
+        }
+
+        .btn-primary:hover { background: #3a7bc8; }
+
+        .btn-secondary {
+            background: #e0e0e0;
+            color: #333;
+        }
+
+        .btn-secondary:hover { background: #d0d0d0; }
+
+        .result {
+            margin-top: 1rem;
+            padding: 0.75rem;
+            border-radius: 4px;
+            font-family: monospace;
+            font-size: 0.85rem;
+            white-space: pre-wrap;
+            word-break: break-all;
+            max-height: 300px;
+            overflow-y: auto;
+            display: none;
+        }
+
+        .result.success {
+            display: block;
+            background: #e8f5e9;
+            border: 1px solid #a5d6a7;
+            color: #2e7d32;
+        }
+
+        .result.error {
+            display: block;
+            background: #ffebee;
+            border: 1px solid #ef9a9a;
+            color: #c62828;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 1rem;
+            font-size: 0.85rem;
+        }
+
+        th, td {
+            padding: 0.5rem;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+
+        th {
+            background: #f9f9f9;
+            font-weight: 600;
+            color: #555;
+        }
+
+        tr:hover { background: #f5f5f5; }
+
+        .clickable { cursor: pointer; color: #4a90d9; text-decoration: underline; }
+
+        .balance-value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #2e7d32;
+            text-align: center;
+            padding: 1rem;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>Transaction Logger</h1>
+    </header>
+
+    <main>
+        <section class="card" id="create-section">
+            <h2>Create Transaction</h2>
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="tx-type">Type</label>
+                    <select id="tx-type">
+                        <option value="deposit">deposit</option>
+                        <option value="withdrawal">withdrawal</option>
+                        <option value="transfer">transfer</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="tx-currency">Currency</label>
+                    <select id="tx-currency">
+                        <option value="USD">USD</option>
+                        <option value="EUR">EUR</option>
+                        <option value="RUB">RUB</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="tx-amount">Amount</label>
+                    <input type="number" id="tx-amount" step="0.01" min="0.01" placeholder="100.00">
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="tx-account-from">Account From</label>
+                    <input type="text" id="tx-account-from" placeholder="ACC001 (for transfers)">
+                </div>
+                <div class="form-group">
+                    <label for="tx-account-to">Account To</label>
+                    <input type="text" id="tx-account-to" placeholder="ACC002">
+                </div>
+                <div class="form-group">
+                    <label for="tx-description">Description</label>
+                    <input type="text" id="tx-description" placeholder="Optional">
+                </div>
+            </div>
+            <button class="btn-primary" onclick="createTransaction()">Create</button>
+            <div class="result" id="create-result"></div>
+        </section>
+
+        <section class="card" id="list-section">
+            <h2>Transactions</h2>
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="filter-account">Account ID</label>
+                    <input type="text" id="filter-account" placeholder="ACC001">
+                </div>
+                <div class="form-group">
+                    <label for="filter-type">Type</label>
+                    <select id="filter-type">
+                        <option value="">All</option>
+                        <option value="deposit">deposit</option>
+                        <option value="withdrawal">withdrawal</option>
+                        <option value="transfer">transfer</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="filter-status">Status</label>
+                    <select id="filter-status">
+                        <option value="">All</option>
+                        <option value="completed">completed</option>
+                        <option value="pending">pending</option>
+                        <option value="failed">failed</option>
+                    </select>
+                </div>
+            </div>
+            <button class="btn-primary" onclick="loadTransactions()">Load</button>
+            <button class="btn-secondary" onclick="loadTransactions(true)">Reset Filters</button>
+            <div id="tx-table-container"></div>
+            <div class="result" id="list-result"></div>
+        </section>
+
+        <section class="card" id="detail-section" style="display:none;">
+            <h2>Transaction Detail</h2>
+            <button class="btn-secondary" onclick="hideDetail()" style="margin-bottom:0.75rem;">Back</button>
+            <div class="result" id="detail-result"></div>
+        </section>
+
+        <section class="card" id="balance-section">
+            <h2>Balance Checker</h2>
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="balance-account">Account ID</label>
+                    <input type="text" id="balance-account" placeholder="ACC001">
+                </div>
+            </div>
+            <button class="btn-primary" onclick="checkBalance()">Check Balance</button>
+            <div class="result" id="balance-result"></div>
+        </section>
+    </main>
+
+    <script>
+        var API = "/api/v1";
+
+        function showResult(id, data, isError) {
+            var el = document.getElementById(id);
+            el.textContent = JSON.stringify(data, null, 2);
+            el.className = "result " + (isError ? "error" : "success");
+        }
+
+        function hideResult(id) {
+            var el = document.getElementById(id);
+            el.className = "result";
+            el.textContent = "";
+        }
+
+        function createTransaction() {
+            var type = document.getElementById("tx-type").value;
+            var body = {
+                type: type,
+                account_to: document.getElementById("tx-account-to").value,
+                amount: parseFloat(document.getElementById("tx-amount").value),
+                currency: document.getElementById("tx-currency").value
+            };
+
+            var accountFrom = document.getElementById("tx-account-from").value;
+            if (accountFrom) body.account_from = accountFrom;
+
+            var description = document.getElementById("tx-description").value;
+            if (description) body.description = description;
+
+            fetch(API + "/transactions", {
+                method: "POST",
+                headers: {"Content-Type": "application/json"},
+                body: JSON.stringify(body)
+            })
+            .then(function(res) { return res.json().then(function(d) { return {ok: res.ok, data: d}; }); })
+            .then(function(r) { showResult("create-result", r.data, !r.ok); })
+            .catch(function(err) { showResult("create-result", {error: err.message}, true); });
+        }
+
+        function loadTransactions(reset) {
+            if (reset) {
+                document.getElementById("filter-account").value = "";
+                document.getElementById("filter-type").value = "";
+                document.getElementById("filter-status").value = "";
+            }
+
+            var params = new URLSearchParams();
+            var account = document.getElementById("filter-account").value;
+            var type = document.getElementById("filter-type").value;
+            var status = document.getElementById("filter-status").value;
+
+            if (account) params.set("account_id", account);
+            if (type) params.set("type", type);
+            if (status) params.set("status", status);
+
+            var url = API + "/transactions";
+            var qs = params.toString();
+            if (qs) url += "?" + qs;
+
+            fetch(url)
+            .then(function(res) { return res.json().then(function(d) { return {ok: res.ok, data: d}; }); })
+            .then(function(r) {
+                if (!r.ok) {
+                    showResult("list-result", r.data, true);
+                    return;
+                }
+                hideResult("list-result");
+                renderTable(r.data.data || []);
+            })
+            .catch(function(err) { showResult("list-result", {error: err.message}, true); });
+        }
+
+        function renderTable(transactions) {
+            var container = document.getElementById("tx-table-container");
+            if (!transactions || transactions.length === 0) {
+                container.innerHTML = "<p style='padding:1rem;color:#999;'>No transactions found</p>";
+                return;
+            }
+
+            var html = "<table><thead><tr>"
+                + "<th>ID</th><th>Type</th><th>From</th><th>To</th>"
+                + "<th>Amount</th><th>Currency</th><th>Status</th><th>Date</th>"
+                + "</tr></thead><tbody>";
+
+            for (var i = 0; i < transactions.length; i++) {
+                var tx = transactions[i];
+                var shortId = tx.id ? tx.id.substring(0, 8) + "..." : "";
+                var date = tx.created_at ? new Date(tx.created_at).toLocaleString() : "";
+                html += "<tr>"
+                    + '<td class="clickable" onclick="viewTransaction(\'' + tx.id + '\')">' + shortId + "</td>"
+                    + "<td>" + (tx.type || "") + "</td>"
+                    + "<td>" + (tx.account_from || "-") + "</td>"
+                    + "<td>" + (tx.account_to || "") + "</td>"
+                    + "<td>" + (tx.amount || 0) + "</td>"
+                    + "<td>" + (tx.currency || "") + "</td>"
+                    + "<td>" + (tx.status || "") + "</td>"
+                    + "<td>" + date + "</td>"
+                    + "</tr>";
+            }
+
+            html += "</tbody></table>";
+            container.innerHTML = html;
+        }
+
+        function viewTransaction(id) {
+            document.getElementById("detail-section").style.display = "block";
+
+            fetch(API + "/transactions/" + id)
+            .then(function(res) { return res.json().then(function(d) { return {ok: res.ok, data: d}; }); })
+            .then(function(r) { showResult("detail-result", r.data, !r.ok); })
+            .catch(function(err) { showResult("detail-result", {error: err.message}, true); });
+        }
+
+        function hideDetail() {
+            document.getElementById("detail-section").style.display = "none";
+            hideResult("detail-result");
+        }
+
+        function checkBalance() {
+            var account = document.getElementById("balance-account").value;
+            if (!account) {
+                showResult("balance-result", {error: "Enter account ID"}, true);
+                return;
+            }
+
+            fetch(API + "/balance/" + account)
+            .then(function(res) { return res.json().then(function(d) { return {ok: res.ok, data: d}; }); })
+            .then(function(r) { showResult("balance-result", r.data, !r.ok); })
+            .catch(function(err) { showResult("balance-result", {error: err.message}, true); });
+        }
+    </script>
+</body>
+</html>

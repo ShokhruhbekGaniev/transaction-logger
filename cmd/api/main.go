@@ -34,6 +34,8 @@ func main() {
 
 	mux.HandleFunc("GET /api/v1/balance/{account_id}", txHandler.GetBalance)
 
+	mux.Handle("GET /", http.FileServer(http.Dir("web")))
+
 	wrapped := handler.LoggingMiddleware(mux)
 
 	server := &http.Server{
